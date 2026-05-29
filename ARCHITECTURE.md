@@ -8,12 +8,13 @@
 - Provide stable confidence scores (not fluctuating wildly)
 - Prevent false positives from blue shirts, containers, and backgrounds
 - Offer a simple CLI for single images, batches, and live camera
+- Provide an interactive **Gradio web UI** for image upload and live webcam streaming
+- Auto-deploy to **Hugging Face Spaces** via GitHub Actions
 - Include unit tests for core detection logic
 
 ### Non-Goals (what we WON'T build — prevents scope creep)
 - Detection of other Pokemon or objects
 - Training custom neural networks (uses classical CV methods)
-- Web API or GUI interface (CLI + live camera window only)
 - Mobile or edge deployment
 - Tracking Snorlax movement across frames
 
@@ -69,6 +70,17 @@
 2. Same pipeline as steps 2-7 above
 3. Print result to console
 
+**Gradio Web UI Flow:**
+1. User visits the web page (locally or on Hugging Face Spaces)
+2. **Image Upload tab** — user uploads an image or snaps a photo
+3. Image is sent to the Python backend as an RGB numpy array
+4. Backend runs `detect_snorlax()` → converts RGB→BGR, runs blob-centric detection, returns annotated RGB image + masks
+5. **Live Camera Stream tab** — user clicks the camera icon to start the webcam
+6. Browser captures frames continuously via `getUserMedia`
+7. Gradio `.stream()` event sends each frame to the backend at ~6.7 FPS
+8. Backend runs `detect_stream()` → lightweight inference, returns annotated frame + status text
+9. Stream auto-stops after 60 seconds to keep the HF Spaces queue fair
+
 ---
 
 ## 4. Tech Stack
@@ -77,10 +89,12 @@
 |---|---|---|---|
 | Language | Python | 3.14+ | Runtime |
 | Package Manager | uv | 0.7.x | Environment + dependency management |
-| Computer Vision | OpenCV (opencv-python) | >=4.8.0 | HSV conversion, thresholding, contours, webcam |
-| Numerical Computing | NumPy | >=1.24.0 | Array operations, mask calculations |
-| Image I/O | Pillow | >=9.0.0 | Image loading fallback |
+| Computer Vision | OpenCV (opencv-python) | >=4.13.0 | HSV conversion, thresholding, contours, webcam |
+| Numerical Computing | NumPy | >=2.4.5 | Array operations, mask calculations |
+| Web UI Framework | Gradio | >=6.15.2 | Interactive image upload, live webcam stream, debug visualisations |
+| Image I/O | Pillow | >=12.2.0 | Image loading fallback |
 | Testing | unittest | built-in | Unit tests |
+| CI/CD | GitHub Actions | N/A | Auto-sync to Hugging Face Spaces on every push to `main` |
 
 **Avoided alternatives:**
 - **YOLO/SSD/CNN**: Overkill; requires training data, GPU, and does not leverage Snorlax's distinctive color signature
@@ -110,13 +124,17 @@ snorlax_recognition/
 │   └── inference/               # Images to test/infer on
 │       ├── inf_1.jpg
 │       └── inf_2.jpg
+├── app.py                       # Gradio web UI entry point (image upload + live stream)
 ├── main.py                      # CLI entry point
 ├── tune.py                      # HSV parameter tuner (live webcam calibration)
 ├── ARCHITECTURE.md              # This document
 ├── README.md                    # User-facing documentation
 ├── requirements.txt             # Pip-style dependencies (for non-uv users)
 ├── pyproject.toml               # Uv project config + dependencies
-└── uv.lock                      # Uv lockfile (reproducible builds)
+├── uv.lock                      # Uv lockfile (reproducible builds)
+├── .gitattributes               # Git-LFS/Xet notes (not required — all files < 10 MB)
+└── .github/workflows/
+    └── sync-to-hub.yml          # GitHub Actions: auto-deploy to HF Spaces
 ```
 
 ---
@@ -255,7 +273,7 @@ debug = detector.get_debug_info(bgr_frame)
 # Returns: blue_mask, cream_mask, annotated_frame, detected, confidence
 ```
 
-### `CameraDetector` Class
+### `CameraDetector` Class (local CLI only)
 
 ```python
 camera = CameraDetector(
@@ -265,6 +283,27 @@ camera = CameraDetector(
 )
 camera.start()  # Blocks until 'q' pressed
 ```
+
+### Gradio Web UI (`app.py`)
+
+```python
+# Image upload mode — single-shot detection with debug masks
+annotated, status, confidence, blue_mask, cream_mask = detect_snorlax(
+    image=rgb_numpy_array,
+    min_confidence=0.30
+)
+
+# Live stream mode — continuous webcam inference
+annotated, status, confidence = detect_stream(
+    frame=rgb_numpy_array,
+    min_confidence=0.30
+)
+```
+
+**Stream configuration:**
+- `time_limit=60` — max seconds per stream session (queue fairness on HF Spaces)
+- `stream_every=0.15` — send frame every 150ms (~6.7 FPS)
+- `concurrency_limit=30` — allow multiple concurrent stream sessions
 
 ### CLI Interface
 
@@ -349,6 +388,8 @@ uv run python tune.py
 | Unit tests | Done | 4 test cases, all passing |
 | Live camera (`camera.py`) | Done | Real-time detection with overlay |
 | HSV tuner (`tune.py`) | Done | Live webcam calibration tool |
+| Gradio web UI (`app.py`) | Done | Image upload + live webcam stream tabs |
+| HF Spaces deployment | Done | GitHub Actions auto-sync via `hub-sync` |
 | README | Done | User-facing docs with troubleshooting |
 | ARCHITECTURE.md | Done | This document |
 
@@ -365,6 +406,7 @@ uv run python tune.py
 | Calibration | `tune.py` sliders | Hardcoded universal values | Webcam auto-whitebalance varies; user must calibrate for their hardware |
 | Package manager | uv | pip, poetry | Faster installs; lockfile for reproducibility; user preference |
 | CLI framework | argparse | click, typer | Built-in; no extra dependency |
+| Web UI framework | Gradio | Tkinter, Streamlit, FastAPI | Gradio provides built-in webcam streaming, example images, and one-click HF Spaces deployment |
 | Test framework | unittest | pytest | Built-in; no extra dependency |
 
 **Key pivots (post-implementation):**
@@ -376,12 +418,14 @@ uv run python tune.py
 ## 14. Future Work
 
 **Phase 2 (if needed):**
+- [x] Gradio web UI for non-technical users (image upload + live webcam stream)
+- [x] Auto-deploy to Hugging Face Spaces via GitHub Actions
 - [ ] Multi-Pokemon support (extend with Pikachu yellow, Charmander orange detectors)
 - [ ] Bounding box persistence (smooth jitter between frames)
-- [ ] GUI using Tkinter or Streamlit for non-technical users
 - [ ] Save/load HSV profiles per webcam model
 
 **Phase 3 (stretch):**
+- [ ] Evaluate FastRTC / `gradio-webrtc` for lower-latency webcam streaming on HF Spaces
 - [ ] Small YOLO model for generic plush detection (not color-specific)
 - [ ] Web API with FastAPI for remote detection
 - [ ] Dataset expansion: more lighting conditions, backgrounds
@@ -396,5 +440,6 @@ uv run python tune.py
 4. **Occlusion** -- If hand covers >70% of Snorlax, blue blob becomes too small.
 5. **Non-blue Snorlax variants** -- Shiny/golden Snorlax won't match blue threshold.
 6. **Multiple Snorlax** -- Only scores the largest blob; multiple plushies in frame may confuse detection.
+7. **HF Spaces streaming limits** -- Live camera stream is capped at 60 seconds per session with `time_limit` to prevent queue monopolisation. For even lower latency, FastRTC (`gradio-webrtc`) could be evaluated.
 
 **Mitigation:** The blob-centric approach with shape + cream checks significantly reduces false positives vs. frame-wide color detection. Tune HSV ranges if your environment has dominant blue colors.

@@ -193,7 +193,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system design, algorithm details
 |---|---|---|
 | Computer Vision | OpenCV 4.13+ | HSV thresholding, contour analysis, webcam capture |
 | Numerical | NumPy 2.4+ | Array operations, mask calculations |
-| Web UI | Gradio 5.0+ | Interactive image upload and webcam interface |
+| Web UI | Gradio 6.15.2+ | Interactive image upload, live webcam stream, and debug visualisations |
 | Package Manager | uv 0.7+ | Environment management |
 | Testing | unittest (built-in) | Unit tests |
 
