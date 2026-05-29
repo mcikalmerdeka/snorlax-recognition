@@ -1,8 +1,22 @@
+---
+title: Snorlax Recognition
+emoji: 🧸
+colorFrom: blue
+colorTo: green
+sdk: gradio
+sdk_version: "6.15.2"
+python_version: "3.14"
+app_file: app.py
+pinned: false
+---
+
 ![Snorlax Recognition](assets/header.png)
 
 # Snorlax Recognition
 
 A computer vision application that detects Snorlax plush toys in images and live webcam feed using **HSV color + blob shape analysis**.
+
+**Live Demo:** [Hugging Face Space](https://huggingface.co/spaces/mcikalmerdeka/snorlax-recognition)
 
 ## How It Works
 
@@ -29,11 +43,30 @@ uv sync
 uv pip install -r requirements.txt
 ```
 
-**Dependencies:** OpenCV, NumPy, Pillow (all specified in `pyproject.toml`)
+**Dependencies:** OpenCV, NumPy, Pillow, Gradio (all specified in `pyproject.toml`)
 
 ## Usage
 
-### Detect Snorlax in a single image
+### 🌐 Web UI (Gradio)
+
+Launch the interactive web interface for image upload and webcam detection:
+
+```bash
+uv run python app.py
+```
+
+Then open the local URL (typically `http://127.0.0.1:7860`).
+
+**Web UI Features:**
+- **Image upload** — Drag and drop or select an image to analyse
+- **Webcam** — Use your camera for live detection (click the camera icon in the image component)
+- **Confidence slider** — Adjust sensitivity in real time
+- **Example images** — Pre-loaded reference images to test instantly
+- **Debug visualisations** — Toggle to see the blue mask and cream mask used by the detector
+
+### 🖥️ CLI (Command Line)
+
+#### Detect Snorlax in a single image
 
 ```bash
 uv run python main.py --image data/inference/inf_1.jpg
@@ -112,6 +145,7 @@ Tests cover:
 ├── data/
 │   ├── reference/     # Reference Snorlax images (ref_1.jpg to ref_25.jpg)
 │   └── inference/     # Images to test/infer on (inf_1.jpg, inf_2.jpg)
+├── app.py             # Gradio web UI entry point
 ├── main.py            # CLI entry point
 ├── tune.py            # HSV parameter tuner for webcam calibration
 ├── ARCHITECTURE.md    # System design and technical decisions
@@ -159,6 +193,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system design, algorithm details
 |---|---|---|
 | Computer Vision | OpenCV 4.13+ | HSV thresholding, contour analysis, webcam capture |
 | Numerical | NumPy 2.4+ | Array operations, mask calculations |
+| Web UI | Gradio 5.0+ | Interactive image upload and webcam interface |
 | Package Manager | uv 0.7+ | Environment management |
 | Testing | unittest (built-in) | Unit tests |
 
