@@ -58,11 +58,11 @@ uv run python app.py
 Then open the local URL (typically `http://127.0.0.1:7860`).
 
 **Web UI Features:**
-- **Image upload** — Drag and drop or select an image to analyse
-- **Webcam** — Use your camera for live detection (click the camera icon in the image component)
-- **Confidence slider** — Adjust sensitivity in real time
-- **Example images** — Pre-loaded reference images to test instantly
-- **Debug visualisations** — Toggle to see the blue mask and cream mask used by the detector
+
+| Tab | What you can do |
+|---|---|
+| **📸 Image Upload** | Drag & drop an image, snap a photo with your webcam, or pick an example image. Click *Detect Snorlax* to run inference. Toggle *Debug Visualisations* to see the blue mask and cream mask. |
+| **📹 Live Camera Stream** | Click the camera icon to start your webcam. Detection runs **automatically on every frame** in real time. Adjust the confidence slider at any time — changes apply to the next frame instantly. The stream stops after 60 seconds (re-click the camera icon to restart). |
 
 ### 🖥️ CLI (Command Line)
 
