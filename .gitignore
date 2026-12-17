@@ -12,5 +12,5 @@ wheels/
 # error
 error/
 
-# Reference project (not part of main repo)
-reference/
+# Other
+other/
