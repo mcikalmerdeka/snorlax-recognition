@@ -6,7 +6,10 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "numpy>=2.4.5",
-    "opencv-python>=4.13.0.92",
+    # Linux (Streamlit Community Cloud) uses the headless build: no libGL.so.1
+    # required. Desktop OSes keep GUI OpenCV for the CLI camera and tuner.
+    "opencv-python>=4.13.0.92,<4.14; sys_platform != 'linux'",
+    "opencv-python-headless>=4.13.0.92,<4.14; sys_platform == 'linux'",
     "pillow>=12.2.0",
     "streamlit>=1.68.0",
     "streamlit-webrtc>=0.79.1",

@@ -169,7 +169,10 @@ docs/superpowers/            # design spec and implementation plan
    `uv.lock` (no `requirements.txt` needed).
 4. Deploy or reboot.
 
-Static image detection works anywhere. The **Live camera** page uses WebRTC:
+Static image detection works anywhere. On Linux deployments such as Community
+Cloud, `pyproject.toml` installs `opencv-python-headless` so no system OpenGL
+libraries are needed; Windows and macOS keep the GUI-capable `opencv-python` for
+the local CLI camera and tuner. The **Live camera** page uses WebRTC:
 browser camera access needs HTTPS (Community Cloud provides it) and media
 streams usually need STUN/TURN relays on Community Cloud. `streamlit-webrtc`
 supports TURN credentials via environment variables — for example Cloudflare
